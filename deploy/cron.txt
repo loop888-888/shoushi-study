@@ -1,0 +1,46 @@
+# 定时任务（v0.6）
+#
+# 用法：sudo crontab -u shoushi -e  然后把下面三行粘进去（路径按实际改）
+#
+# 三条任务各管一件事，缺一条就会有一个洞：
+#   备份  → 磁盘坏了能救回来
+#   巡检  → 出了问题有人知道
+#   清理  → 验证码、过期会话、停用满一年的邀请码不会无限堆积
+
+SHELL=/bin/bash
+PATH=/usr/local/bin:/usr/bin:/bin
+NODE=/usr/bin/node
+APP=/opt/shoushi
+
+# 每天 03:10 备份。--quiet 时只在失败时输出，cron 才不会天天发信
+10 3 * * * cd $APP && $NODE --no-warnings scripts/backup.mjs --quiet >> /var/log/shoushi-backup.log 2>&1
+
+# 每周日 03:40 恢复演练（在临时目录里做，不碰真实数据）
+40 3 * * 0 cd $APP && $NODE --no-warnings scripts/drill.mjs >> /var/log/shoushi-drill.log 2>&1
+
+# 每小时 20 分巡检；有告警才发信（--alert 走同一套 SMTP 配置）
+20 * * * * cd $APP && $NODE --no-warnings scripts/watch.mjs --alert --quiet >> /var/log/shoushi-watch.log 2>&1
+
+# 每小时 40 分清理到期数据
+40 * * * * cd $APP && $NODE --no-warnings scripts/purge.mjs --quiet >> /var/log/shoushi-purge.log 2>&1
+
+# 每周一 00:10 生成上一整周的学习周报（东八区；服务启动也会补一次）
+10 0 * * 1 cd $APP && $NODE --no-warnings scripts/weekly-report.mjs >> /var/log/shoushi-weekly.log 2>&1
+
+# ── Windows（本机长期跑）──────────────────────────────────
+#
+# 用「任务计划程序」建两个基本任务：
+#
+#   1. 备份，每天 03:10
+#      程序：  node.exe
+#      参数：  --no-warnings scripts\backup.mjs --quiet
+#      起始于：C:\path\to\shoushi
+#
+#   2. 巡检，每小时
+#      程序：  node.exe
+#      参数：  --no-warnings scripts\watch.mjs --alert --quiet
+#      起始于：C:\path\to\shoushi
+#      （勾选「不管用户是否登录都要运行」，否则锁屏后不执行）
+#
+# 验证方法：建完后手动「运行」一次，看日志里有没有出现「备份 → …」或「巡检 …」。
+# 没跑过的定时任务，和没写是一样的。

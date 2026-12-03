@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>J-Magic · 学习执行系统</title>
+<meta name="description" content="原创角色陪伴的个人学习执行系统：今日计划、专注计时、资料、词汇、错题与统计。账号与数据保存在服务端。">
+<meta name="theme-color" content="#0e1013">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' fill='%230e1013'/%3E%3Cpath d='M24 6 L42 24 L24 42 L6 24 Z' fill='none' stroke='%238d949d' stroke-width='1.6'/%3E%3Crect x='21' y='21' width='6' height='6' fill='%23b23c34'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#mainRegion">跳到主要内容</a>
+
+<!-- ============ 登录 ============ -->
+<div class="login" id="loginView" hidden>
+  <div class="login-grid" aria-hidden="true"></div>
+  <div class="login-inner">
+    <div class="login-side">
+      <div class="login-brand">
+        <svg class="emblem" viewBox="0 0 48 48" aria-hidden="true">
+          <path d="M24 3 L45 24 L24 45 L3 24 Z" fill="none" stroke="currentColor" stroke-width="1.2"/>
+          <path d="M24 12 L36 24 L24 36 L12 24 Z" fill="none" stroke="currentColor" stroke-width=".8" opacity=".55"/>
+          <rect x="21.5" y="21.5" width="5" height="5" fill="#b23c34"/>
+        </svg>
+        <div>
+          <div class="brand-name">J-Magic</div>
+          <div class="brand-sub">SHOUSHI · 学习执行系统</div>
+        </div>
+      </div>
+      <p class="login-tagline">记录剩余的，不评价已发生的。</p>
+      <p class="login-note">原创角色 · 原创文案<br>数据保存在服务端，仅本人可见</p>
+    </div>
+
+    <div class="login-card">
+      <p class="eyebrow">第一版 · 邀请测试</p>
+      <h1>开始今天的记录</h1>
+      <p class="login-desc">手机号或邮箱验证码登录，或用密码登录。同一账号换设备也能看到自己的任务与计时。</p>
+
+      <div class="tabs" role="tablist" aria-label="登录方式" id="loginTabs">
+        <button class="tab on" type="button" role="tab" id="tab-phone" aria-selected="true" aria-controls="loginForm" data-kind="phone">验证码</button>
+        <button class="tab" type="button" role="tab" id="tab-password" aria-selected="false" aria-controls="loginForm" data-kind="password" tabindex="-1">密码</button>
+      </div>
+
+      <!-- 两个通道都不可用时显示（v0.5）。不隐藏表单，只是把原因说清楚 -->
+      <p class="login-note login-maintenance" id="loginMaintenance" role="status" hidden></p>
+
+      <form id="loginForm" role="tabpanel" aria-labelledby="tab-phone" novalidate>
+        <!-- 验证码登录区 -->
+        <div id="codeFields">
+          <div class="tabs sub" role="tablist" aria-label="验证码接收方式" id="contactTabs">
+            <button class="tab on" type="button" role="tab" id="tab-email" aria-selected="true" aria-controls="codeFields" data-kind="email">邮箱</button>
+            <button class="tab" type="button" role="tab" id="tab-sms" aria-selected="false" aria-controls="codeFields" data-kind="phone" tabindex="-1">手机号</button>
+          </div>
+          <label class="field">
+            <span class="label" id="contactLabel">邮箱</span>
+            <div class="field-line">
+              <span class="prefix" id="loginPrefix" hidden>+86</span>
+              <input id="loginContact" name="contact" inputmode="email" autocomplete="email" placeholder="name@example.com" aria-describedby="loginError">
+            </div>
+          </label>
+
+          <label class="field">
+            <span class="label">验证码</span>
+            <div class="field-line">
+              <input id="loginCode" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6 位数字" aria-describedby="loginError">
+              <button type="button" class="btn ghost sm" id="sendCode">获取验证码</button>
+            </div>
+          </label>
+
+          <label class="field" id="inviteField" hidden>
+            <span class="label">邀请码</span>
+            <div class="field-line">
+              <input id="loginInvite" name="invite" autocomplete="off" placeholder="当前为邀请制，请输入邀请码" aria-describedby="loginError">
+            </div>
+          </label>
+
+          <div class="login-dev" id="devBox" hidden>
+            <p>开发投递：验证码 <b id="devCode">------</b></p>
+            <p class="tiny">当前部署未配置短信 / 邮件服务商，验证码同时写入服务器控制台。</p>
+          </div>
+        </div>
+
+        <!-- 密码登录区 -->
+        <div id="passwordFields" hidden>
+          <label class="field">
+            <span class="label">邮箱 / 手机号</span>
+            <div class="field-line">
+              <input id="loginIdentifier" name="identifier" autocomplete="username" placeholder="登录邮箱或手机号" aria-describedby="loginError">
+            </div>
+          </label>
+          <label class="field">
+            <span class="label">密码</span>
+            <div class="field-line">
+              <input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="请输入密码" aria-describedby="loginError">
+            </div>
+          </label>
+          <p class="login-note"><a class="link" href="/reset" id="forgotLink">忘记密码？</a></p>
+        </div>
+
+        <p class="login-note" id="registerNote" hidden></p>
+
+        <p class="error" id="loginError" role="alert"></p>
+
+        <label class="consent">
+          <input type="checkbox" id="consentBox">
+          <span>我已阅读并同意 <a href="/legal/terms" target="_blank" rel="noopener">《用户协议》</a>与<a href="/legal/privacy" target="_blank" rel="noopener">《隐私政策》</a>，并同意按其中说明处理我的手机号或邮箱。</span>
+        </label>
+
+        <button class="btn primary block" type="submit" id="loginSubmit">登录 / 注册</button>
+      </form>
+
+      <div class="login-foot">
+        <p class="tiny" id="loginFootNote">未注册的号码验证通过后自动创建账号；同一手机号与邮箱可绑定到同一账号。</p>
+        <div class="login-legal">
+          <a href="/legal/terms">用户协议</a>
+          <a href="/legal/privacy">隐私政策</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 找回密码 ============ -->
+<div class="login" id="resetView" hidden>
+  <div class="login-grid" aria-hidden="true"></div>
+  <div class="login-inner">
+    <div class="login-side">
+      <div class="login-brand">
+        <svg class="emblem" viewBox="0 0 48 48" aria-hidden="true">
+          <path d="M24 3 L45 24 L24 45 L3 24 Z" fill="none" stroke="currentColor" stroke-width="1.2"/>
+          <path d="M24 12 L36 24 L24 36 L12 24 Z" fill="none" stroke="currentColor" stroke-width=".8" opacity=".55"/>
+          <rect x="21.5" y="21.5" width="5" height="5" fill="#b23c34"/>
+        </svg>
+        <div>
+          <div class="brand-name">J-Magic</div>
+          <div class="brand-sub">SHOUSHI · 学习执行系统</div>
+        </div>
+      </div>
+      <p class="login-tagline">记录剩余的，不评价已发生的。</p>
+      <p class="login-note">原创角色 · 原创文案<br>数据保存在服务端，仅本人可见</p>
+    </div>
+
+    <div class="login-card">
+      <p class="eyebrow">账号安全</p>
+      <h1>重置密码</h1>
+      <!-- 第一步：输入邮箱，申请重置链接 -->
+      <form id="resetRequestForm" novalidate>
+        <p class="login-desc">输入注册邮箱，我们会发送一封带重置链接的邮件（30 分钟内有效）。</p>
+        <label class="field">
+          <span class="label">邮箱</span>
+          <div class="field-line">
+            <input id="resetEmail" name="email" type="email" autocomplete="email" placeholder="name@example.com" aria-describedby="resetError">
+          </div>
+        </label>
+        <p class="error" id="resetError" role="alert"></p>
+        <button class="btn primary block" type="submit" id="resetSendBtn">发送重置邮件</button>
+        <p class="login-note" id="resetSentNote" hidden style="color:#7a8f6d">如果这个邮箱已注册，我们已发送重置邮件，请查收。</p>
+      </form>
+
+      <!-- 第二步：从邮件链接进来，设置新密码 -->
+      <form id="resetConfirmForm" novalidate hidden>
+        <p class="login-desc">设置你的新密码。</p>
+        <label class="field">
+          <span class="label">新密码</span>
+          <div class="field-line">
+            <input id="resetPassword" name="password" type="password" autocomplete="new-password" placeholder="至少 8 位，不能全数字或全字母" aria-describedby="resetError">
+          </div>
+        </label>
+        <label class="field">
+          <span class="label">确认新密码</span>
+          <div class="field-line">
+            <input id="resetPassword2" name="password2" type="password" autocomplete="new-password" placeholder="再输入一次" aria-describedby="resetError">
+          </div>
+        </label>
+        <p class="error" id="resetConfirmError" role="alert"></p>
+        <button class="btn primary block" type="submit" id="resetConfirmBtn">设置新密码</button>
+      </form>
+
+      <div class="login-foot">
+        <div class="login-legal">
+          <a href="/login">返回登录</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 主应用 ============ -->
+<div class="app" id="appView" hidden>
+  <aside class="sidebar">
+    <div class="side-brand">
+      <svg class="emblem sm" viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M24 3 L45 24 L24 45 L3 24 Z" fill="none" stroke="currentColor" stroke-width="1.2"/>
+        <path d="M24 12 L36 24 L24 36 L12 24 Z" fill="none" stroke="currentColor" stroke-width=".8" opacity=".55"/>
+        <rect x="21.5" y="21.5" width="5" height="5" fill="#b23c34"/>
+      </svg>
+      <div>
+        <div class="brand-name sm">J-Magic</div>
+        <div class="brand-sub">SHOUSHI</div>
+      </div>
+    </div>
+
+    <nav class="nav" id="nav" aria-label="主导航">
+      <a class="nav-item on" href="/today" data-route="today"><i>01</i><span>今日执行</span></a>
+      <a class="nav-item" href="/focus" data-route="timer"><i>02</i><span>专注计时</span></a>
+      <a class="nav-item" href="/library" data-route="files"><i>03</i><span>学习资料</span></a>
+      <a class="nav-item" href="/vocabulary" data-route="words"><i>04</i><span>个人词汇</span></a>
+      <a class="nav-item" href="/review" data-route="mistakes"><i>05</i><span>错题复盘</span></a>
+      <a class="nav-item" href="/stats" data-route="stats"><i>06</i><span>学习统计</span></a>
+      <a class="nav-item" href="/profile" data-route="character"><i>07</i><span>角色档案</span></a>
+      <a class="nav-item" href="/public-library" data-route="publicLibrary"><i>08</i><span>公开资料库</span></a>
+      <a class="nav-item" href="/discussion" data-route="discussion"><i>09</i><span>讨论区</span></a>
+      <a class="nav-item" href="/weekly" data-route="weekly"><i>10</i><span>学习周报</span></a>
+      <a class="nav-item" href="/admin" data-route="admin" id="navAdmin" hidden><i>11</i><span>管理处理台</span></a>
+    </nav>
+
+    <div class="side-foot">
+      <div class="side-user">
+        <div class="avatar" id="userAvatar">砚</div>
+        <div class="side-user-meta">
+          <div class="side-user-name" id="userName">—</div>
+          <div class="side-user-sub" id="userContact">—</div>
+        </div>
+      </div>
+      <div class="side-actions">
+        <button class="link tiny" id="exportBtn" type="button">导出数据</button>
+        <button class="link tiny" id="logoutBtn" type="button">退出登录</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main" id="mainRegion" tabindex="-1">
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="dot" aria-hidden="true"></span>
+        <span id="topbarTitle">今日执行</span>
+      </div>
+      <div class="topbar-right">
+        <span class="whisper" id="topbarWhisper">记录剩余的，不评价已发生的。</span>
+        <span class="clock" id="clock">--:--</span>
+      </div>
+    </header>
+
+    <div class="views" id="views">
+
+      <!-- ---------- 今日执行 ---------- -->
+      <section class="view" data-view="today">
+        <div class="view-head">
+          <div>
+            <h1>今日执行</h1>
+            <p class="sub" id="todaySub">—</p>
+          </div>
+          <div class="head-actions">
+            <span class="quota" id="todayDate">—</span>
+            <button class="btn" id="carryBtn" type="button">顺延昨日未完成</button>
+            <a class="btn" href="/focus" data-route="timer">专注计时</a>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="stack">
+            <section class="card composer">
+              <form id="taskForm" class="composer-row" novalidate>
+                <input id="taskTitle" placeholder="写下今天要做的一件事" maxlength="80" autocomplete="off" aria-label="任务内容">
+                <input id="taskTag" placeholder="标签" maxlength="12" class="tag-input" autocomplete="off" aria-label="标签">
+                <select id="taskQuad" aria-label="优先级">
+                  <option value="q1">重要且紧急</option>
+                  <option value="q2" selected>重要不紧急</option>
+                  <option value="q3">紧急不重要</option>
+                  <option value="q4">不重要不紧急</option>
+                </select>
+                <label class="repeat-toggle">
+                  <input type="checkbox" id="taskRepeat" aria-controls="taskRepeatDays">
+                  <span>每天重复</span>
+                </label>
+                <input id="taskRepeatDays" class="repeat-days" type="number" min="1" max="90" value="30"
+                  aria-label="连续重复天数" hidden>
+                <button class="btn primary" type="submit">加入</button>
+              </form>
+              <p class="tiny muted" id="repeatHint" hidden>从今天起每天生成一条同样的任务，共 <b id="repeatHintDays">30</b> 天。某一天的完成/修改/删除不影响其他日期；想提前结束可在下方取消。</p>
+            </section>
+
+            <section class="card" id="seriesCard" hidden>
+              <div class="card-head">
+                <h2>重复任务</h2>
+                <span class="quota" id="seriesCount">0 个</span>
+              </div>
+              <div class="series-list" id="seriesList"></div>
+            </section>
+
+            <div class="quad-grid" id="quadGrid" aria-label="四象限任务"></div>
+
+            <section class="card">
+              <div class="card-head"><h2>今日记录</h2><span class="badge mute" id="todaySessionCount">0 条</span></div>
+              <ul class="record-list" id="todayRecords"></ul>
+            </section>
+          </div>
+
+          <aside class="stack">
+            <section class="card">
+              <div class="card-head">
+                <h2>今日概览</h2>
+                <span class="badge" id="todayTag">今日</span>
+              </div>
+              <div class="stat-row">
+                <div class="stat">
+                  <div class="stat-num" id="statDone">0/0</div>
+                  <div class="stat-label">任务完成</div>
+                </div>
+                <div class="stat">
+                  <div class="stat-num sm" id="statFocus">0 秒</div>
+                  <div class="stat-label">专注时长</div>
+                </div>
+                <div class="stat">
+                  <div class="stat-num" id="statStreak">0<span>天</span></div>
+                  <div class="stat-label">学习连续</div>
+                </div>
+              </div>
+              <div class="goal">
+                <div class="goal-meta"><span>今日目标</span><span id="goalText">0 / 120 分钟</span></div>
+                <div class="bar"><i id="goalBar" style="width:0%"></i></div>
+              </div>
+            </section>
+
+            <section class="card checkin-card">
+              <div class="card-head">
+                <h2>今日打卡</h2>
+                <span class="badge mute" id="checkinBadge">未打卡</span>
+              </div>
+              <p class="checkin-status" id="checkinStatus">完成今日全部任务后可以打卡。</p>
+              <button class="btn primary" id="checkinBtn" type="button" disabled>完成全部任务后打卡</button>
+              <p class="checkin-note" id="todayCheckinNote">打卡与「学习连续」是两个指标：打卡要求任务全部完成，学习连续只看有没有学习记录。</p>
+            </section>
+
+            <section class="card">
+              <div class="card-head">
+                <h2>近 28 天学习</h2>
+                <span class="badge mute" id="calSummary">—</span>
+              </div>
+              <div class="cal" id="calMini"></div>
+              <div class="cal-legend"><span>少</span><i class="lv0"></i><i class="lv1"></i><i class="lv2"></i><i class="lv3"></i><i class="lv4"></i><span>多</span></div>
+            </section>
+
+            <section class="card whisper-card">
+              <p class="whisper-text" id="whisperText">—</p>
+              <p class="whisper-from">砚七 · 记录者</p>
+            </section>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ---------- 专注计时 ---------- -->
+      <section class="view" data-view="timer" hidden>
+        <div class="view-head">
+          <div>
+            <h1>专注计时</h1>
+            <p class="sub">正计时、倒计时与番茄钟。秒数原样保存，跨零点自动按天拆分，刷新页面可恢复。</p>
+          </div>
+          <div class="head-actions"><span class="quota" id="timerToday">今日 0 秒</span></div>
+        </div>
+
+        <div class="grid-timer">
+          <section class="card timer-card" id="timerCard">
+            <div class="mode-tabs" id="modeTabs" role="group" aria-label="计时模式">
+              <button class="mode on" type="button" data-mode="up" aria-pressed="true">正计时</button>
+              <button class="mode" type="button" data-mode="down" aria-pressed="false">倒计时</button>
+              <button class="mode" type="button" data-mode="pomo" aria-pressed="false">番茄钟</button>
+            </div>
+
+            <div class="timer-face">
+              <div class="digits" id="timerDigits" aria-live="off">00:00:00</div>
+              <div class="timer-label"><span id="timerLabel">等待开始</span><span class="timer-phase" id="timerPhase" hidden>专注</span></div>
+            </div>
+
+            <div class="timer-setup" id="timerSetup" hidden>
+              <span class="tiny">时长</span>
+              <div class="chips" id="minuteChips">
+                <button class="chip" type="button" data-min="15">15</button>
+                <button class="chip on" type="button" data-min="25">25</button>
+                <button class="chip" type="button" data-min="45">45</button>
+                <button class="chip" type="button" data-min="60">60</button>
+              </div>
+              <input type="number" id="customMin" class="min-input" min="1" max="180" value="25" aria-label="自定义分钟">
+              <span class="tiny">分钟</span>
+            </div>
+
+            <div class="timer-actions">
+              <button class="btn primary" id="timerStart" type="button">开始</button>
+              <button class="btn" id="timerEnd" type="button">结束并记录</button>
+              <button class="btn" id="timerReset" type="button">重置</button>
+            </div>
+
+            <div class="timer-meta">
+              <div><span>本次</span><b id="sessionLen">0 秒</b></div>
+              <div><span>今日累计</span><b id="todayFocus">0 秒</b></div>
+              <div><span>学习连续</span><b id="timerStreak">0 天</b></div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head"><h2>最近记录</h2><span class="badge mute" id="sessionCount">0 条</span></div>
+            <ul class="record-list" id="recordList"></ul>
+            <p class="tiny" style="margin-top:10px">不足 5 秒的记录会被丢弃；记录保留原始秒数，不四舍五入为分钟。</p>
+          </section>
+        </div>
+
+        <section class="card">
+          <div class="card-head"><h2>学习日历 · 近 28 天</h2><span class="badge mute" id="calSummary2">—</span></div>
+          <div class="cal big" id="calBig"></div>
+          <div class="cal-legend"><span>少</span><i class="lv0"></i><i class="lv1"></i><i class="lv2"></i><i class="lv3"></i><i class="lv4"></i><span>多</span></div>
+        </section>
+      </section>
+
+      <!-- ---------- 学习资料 ---------- -->
+      <section class="view" data-view="files" hidden>
+        <div class="view-head">
+          <div>
+            <h1>学习资料</h1>
+            <p class="sub">文件保存在服务器私有目录，只有本人登录后可预览或下载。Word 支持下载，暂不支持在线阅读。</p>
+          </div>
+          <div class="head-actions"><span class="quota" id="quotaText">0 个文件</span></div>
+        </div>
+
+        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="上传学习资料，支持拖拽或点击选择">
+          <svg viewBox="0 0 24 24" aria-hidden="true" class="dz-icon">
+            <path d="M12 16V5m0 0l-4 4m4-4l4 4M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <p class="dz-title">拖入文件，或点击选择</p>
+          <p class="dz-sub">PDF / 图片 / Word / 文本，单文件不设上限，账号总量 200 MB</p>
+          <input type="file" id="fileInput" multiple hidden aria-label="选择要上传到学习资料的文件" tabindex="-1">
+        </div>
+        <div class="quota-line">
+          <span id="quotaLabel">已用 0 B / 200 MB · 0 个文件</span>
+          <span class="quota-bar" aria-hidden="true"><i id="quotaBar" style="width:0%"></i></span>
+        </div>
+
+        <div class="toolbar">
+          <div class="chips" id="fileFilters">
+            <button class="chip on" type="button" data-type="all" aria-pressed="true">全部</button>
+            <button class="chip" type="button" data-type="image" aria-pressed="false">图片</button>
+            <button class="chip" type="button" data-type="pdf" aria-pressed="false">PDF</button>
+            <button class="chip" type="button" data-type="doc" aria-pressed="false">Word</button>
+            <button class="chip" type="button" data-type="text" aria-pressed="false">文本</button>
+          </div>
+        </div>
+
+        <div class="file-grid" id="fileGrid"></div>
+      </section>
+
+      <!-- ---------- 个人词汇 ---------- -->
+      <section class="view" data-view="words" hidden>
+        <div class="view-head">
+          <div>
+            <h1>个人词汇</h1>
+            <p class="sub">只属于你的词表，按掌握状态推进。可以从随项目打包的词库批量导入，也可以手动记录；点了「不会」的词会收进生词本。每天背够目标词数后手动打卡，连续天数从这里长出来。</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn sm" id="importWordsBtn" type="button">导入词库</button>
+            <span class="quota" id="wordCount">0 词</span>
+          </div>
+        </div>
+
+        <section class="card streak-card" aria-labelledby="streakTitle">
+          <div class="card-head">
+            <h2 id="streakTitle">连续学习</h2>
+            <span class="badge mute" id="streakBadge">未达标</span>
+          </div>
+          <div class="stat-row">
+            <div class="stat">
+              <div class="stat-num" id="streakCurrent">0<span>天</span></div>
+              <div class="stat-label">当前连续</div>
+            </div>
+            <div class="stat">
+              <div class="stat-num" id="streakLongest">0<span>天</span></div>
+              <div class="stat-label">最长连续</div>
+            </div>
+            <div class="stat">
+              <div class="stat-num" id="streakToday">0<span>词</span></div>
+              <div class="stat-label">今日已背</div>
+            </div>
+          </div>
+          <div class="goal">
+            <div class="goal-meta"><span id="streakGoalLabel">今日背诵目标</span><span id="streakGoalText">0 / 50 词</span></div>
+            <div class="bar"><i id="streakBar" style="width:0%"></i></div>
+          </div>
+          <div class="streak-actions">
+            <button class="btn primary" id="streakCheckinBtn" type="button" disabled>还差 50 词</button>
+            <button class="btn sm" id="streakGoalBtn" type="button">调整目标</button>
+          </div>
+          <p class="checkin-note" id="streakNote">连续天数只认「打卡」，中断一天归零；第一版不支持补签。</p>
+          <div class="heat" id="streakHistory" role="img" aria-label="近 30 天背词记录"></div>
+        </section>
+
+        <section class="card">
+          <form id="wordForm" class="composer-row" novalidate>
+            <input id="wordTerm" placeholder="词条" maxlength="40" autocomplete="off" aria-label="词条">
+            <input id="wordPhonetic" class="ipa-input" placeholder="音标（可留空）" maxlength="60" autocomplete="off" aria-label="音标，可留空，留空时自动查词典">
+            <input id="wordMeaning" placeholder="释义 / 例句" maxlength="160" autocomplete="off" class="grow" aria-label="释义或例句">
+            <button class="btn primary" type="submit">添加</button>
+          </form>
+        </section>
+
+        <div class="view-tabs" role="tablist" aria-label="词汇视图切换">
+          <button class="view-tab on" type="button" role="tab" aria-selected="true" data-tab="all" aria-controls="wordList" tabindex="0">全部词汇</button>
+          <button class="view-tab" type="button" role="tab" aria-selected="false" data-tab="marked" aria-controls="wordList" tabindex="-1">生词本</button>
+        </div>
+
+        <div class="toolbar">
+          <input type="search" id="wordSearch" class="search" placeholder="搜索词条或释义" aria-label="搜索词汇">
+          <div class="chips" id="wordFilters">
+            <button class="chip on" type="button" data-level="all" aria-pressed="true">全部来源</button>
+            <button class="chip" type="button" data-level="manual" aria-pressed="false">手记</button>
+            <button class="chip" type="button" data-level="cet4" aria-pressed="false">四级</button>
+            <button class="chip" type="button" data-level="cet6" aria-pressed="false">六级</button>
+            <button class="chip" type="button" data-level="kaoyan" aria-pressed="false">考研</button>
+            <button class="chip" type="button" data-level="toefl" aria-pressed="false">托福</button>
+            <button class="chip" type="button" data-level="sat" aria-pressed="false">SAT</button>
+            <span class="chip-sep" aria-hidden="true"></span>
+            <button class="chip" type="button" data-status="all" aria-pressed="false">全部状态</button>
+            <button class="chip" type="button" data-status="new" aria-pressed="false">未掌握</button>
+            <button class="chip" type="button" data-status="learning" aria-pressed="false">学习中</button>
+            <button class="chip" type="button" data-status="mastered" aria-pressed="false">已掌握</button>
+          </div>
+        </div>
+
+        <div class="word-list" id="wordList"></div>
+        <div class="pager" id="wordPager" hidden></div>
+      </section>
+
+      <!-- ---------- 错题复盘 ---------- -->
+      <section class="view" data-view="mistakes" hidden>
+        <div class="view-head">
+          <div>
+            <h1>错题复盘</h1>
+            <p class="sub">记录错因，而不是复制题目。每周回看一次。</p>
+          </div>
+          <div class="head-actions"><span class="quota" id="mistakeCount">0 题</span></div>
+        </div>
+
+        <section class="card">
+          <form id="mistakeForm" class="composer-col" novalidate>
+            <div class="composer-row">
+              <select id="mistakeCat" aria-label="分类">
+                <option>数学</option>
+                <option>英语</option>
+                <option>专业课</option>
+                <option>政治</option>
+                <option>其他</option>
+              </select>
+              <input id="mistakeQuestion" placeholder="题目或知识点摘要" maxlength="120" autocomplete="off" class="grow" aria-label="题目摘要">
+            </div>
+            <textarea id="mistakeCause" placeholder="错因：概念不清 / 计算失误 / 审题偏差……" maxlength="300" rows="2" aria-label="错因"></textarea>
+            <div class="attach-row">
+              <label class="attach-pick" for="mistakeFiles">＋ 添加附件</label>
+              <input id="mistakeFiles" class="sr-only" type="file" multiple
+                accept=".pdf,.doc,.docx,.xlsx,.txt,.md,.csv,.png,.jpg,.jpeg,.gif,.webp"
+                aria-describedby="mistakeFilesHint">
+              <span class="tiny muted" id="mistakeFilesHint">照片 / PDF / Word / 文本 / xlsx，最多 5 个，算在账号存储配额里</span>
+            </div>
+            <div class="attach-list" id="mistakePending" hidden></div>
+            <div class="form-foot"><button class="btn primary" type="submit">收录</button></div>
+          </form>
+        </section>
+
+        <div class="toolbar">
+          <div class="chips" id="mistakeFilters">
+            <button class="chip on" type="button" data-cat="all" aria-pressed="true">全部</button>
+            <button class="chip" type="button" data-cat="数学" aria-pressed="false">数学</button>
+            <button class="chip" type="button" data-cat="英语" aria-pressed="false">英语</button>
+            <button class="chip" type="button" data-cat="专业课" aria-pressed="false">专业课</button>
+            <button class="chip" type="button" data-cat="政治" aria-pressed="false">政治</button>
+            <button class="chip" type="button" data-cat="其他" aria-pressed="false">其他</button>
+          </div>
+        </div>
+
+        <div class="mistake-list" id="mistakeList"></div>
+      </section>
+
+      <!-- ---------- 学习统计 ---------- -->
+      <section class="view" data-view="stats" hidden>
+        <div class="view-head">
+          <div>
+            <h1>学习统计</h1>
+            <p class="sub">只统计过程，不评价人。时长以秒为原始单位，展示时按分钟或小时取整并注明口径。</p>
+          </div>
+          <div class="head-actions">
+            <div class="chips" id="rangeChips">
+              <button class="chip on" type="button" data-days="7" aria-pressed="true">近 7 天</button>
+              <button class="chip" type="button" data-days="30" aria-pressed="false">近 30 天</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="stat-cards">
+          <div class="card stat-card">
+            <div class="stat-label" id="rangeFocusLabel">近 7 天专注</div>
+            <div class="stat-big" id="rangeFocus">0<span>分钟</span></div>
+            <div class="stat-note" id="rangeFocusNote">—</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-label">任务完成率</div>
+            <div class="stat-big" id="doneRate">0<span>%</span></div>
+            <div class="stat-note" id="doneNote">—</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-label">今日完成率</div>
+            <div class="stat-big" id="rateToday">0<span>%</span></div>
+            <div class="stat-note" id="rateTodayNote">当日任务，分母为 0 时显示 0%</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-label">本周完成率</div>
+            <div class="stat-big" id="rateWeek">0<span>%</span></div>
+            <div class="stat-note" id="rateWeekNote">最近 7 个自然日</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-label">本月完成率</div>
+            <div class="stat-big" id="rateMonth">0<span>%</span></div>
+            <div class="stat-note" id="rateMonthNote">最近 30 个自然日</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-label">学习连续</div>
+            <div class="stat-big" id="statStreak2">0<span>天</span></div>
+            <div class="stat-note" id="learningNote">有学习记录即计入</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-label">完成打卡</div>
+            <div class="stat-big" id="statCheckin">0<span>天</span></div>
+            <div class="stat-note" id="checkinNote">全部任务完成后打卡</div>
+          </div>
+        </div>
+
+        <section class="card" style="margin-bottom:14px">
+          <div class="card-head"><h2>每日专注时长</h2><span class="badge mute" id="chartTotal">—</span></div>
+          <div class="barchart" id="barChart"></div>
+        </section>
+
+        <div class="grid-2">
+          <section class="card">
+            <div class="card-head"><h2>任务优先级分布</h2><span class="badge mute" id="quadTotal">—</span></div>
+            <div class="quad-dist" id="quadDist"></div>
+          </section>
+          <section class="card">
+            <div class="card-head"><h2>记录构成</h2></div>
+            <div class="mix-list" id="mixList"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ---------- 角色档案 ---------- -->
+      <section class="view" data-view="character" hidden>
+        <div class="view-head">
+          <div>
+            <h1>角色档案</h1>
+            <p class="sub">原创角色，独立设定与原创短句；不使用任何第三方作品的角色、名称与台词。</p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="stack">
+            <section class="card profile-card">
+              <div class="portrait">
+                <svg viewBox="0 0 200 240" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="pgrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" stop-color="#232a31"/>
+                      <stop offset="1" stop-color="#121519"/>
+                    </linearGradient>
+                  </defs>
+                  <rect width="200" height="240" fill="url(#pgrad)"/>
+                  <path d="M0 60H200M0 120H200M0 180H200M50 0V240M100 0V240M150 0V240" stroke="rgba(255,255,255,.045)" stroke-width=".6"/>
+                  <path d="M14 32V14H32M168 14H186V32M186 208V226H168M32 226H14V208" fill="none" stroke="#b23c34" stroke-width="1" opacity=".65"/>
+                  <path d="M100 52 L148 110 L100 196 L52 110 Z" fill="none" stroke="currentColor" stroke-width="1"/>
+                  <path d="M100 52 L100 196" stroke="currentColor" stroke-width=".6" opacity=".45"/>
+                  <path d="M52 110 L148 110" stroke="currentColor" stroke-width=".6" opacity=".45"/>
+                  <circle cx="100" cy="110" r="24" fill="none" stroke="#b23c34" stroke-width="1.2"/>
+                  <circle cx="100" cy="110" r="4" fill="#b23c34"/>
+                  <text x="100" y="222" text-anchor="middle" font-size="9" letter-spacing="7" fill="currentColor" opacity=".7">NO.07</text>
+                </svg>
+              </div>
+              <div class="profile-meta">
+                <h2 class="profile-name">砚七</h2>
+                <p class="profile-role">记录者 · 安静的监督者</p>
+                <dl class="profile-dl">
+                  <div><dt>编号</dt><dd>07</dd></div>
+                  <div><dt>在场方式</dt><dd>只提醒剩余，不替你做决定</dd></div>
+                  <div><dt>语气</dt><dd>短句、陈述、无感叹号</dd></div>
+                </dl>
+                <p class="profile-story">旧档案室里无人轮值的登记员。习惯在每个人离开后，把当天的时长与未完成的事项写进册子。后来册子被搬到了线上，仍然只写事实。</p>
+                <div class="profile-visual">
+                  <span class="tiny">原创视觉设定</span>
+                  <div class="profile-tags">
+                    <span>冷灰立领外套</span>
+                    <span>氧化红细线</span>
+                    <span>无表情</span>
+                    <span>银色编号牌</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-head"><h2>三条守则</h2></div>
+              <ol class="rules">
+                <li><b>01</b><span>只记录，不评判。完成与未完成都要留下证据。</span></li>
+                <li><b>02</b><span>不替你做决定，只说明还剩多少。</span></li>
+                <li><b>03</b><span>承诺过的时长，必须被兑现。</span></li>
+              </ol>
+            </section>
+          </div>
+
+          <div class="stack">
+            <section class="card">
+              <div class="card-head"><h2>短句库</h2><span class="badge mute" id="favCount">收藏 0</span></div>
+              <ul class="quote-list" id="quoteList"></ul>
+            </section>
+          </div>
+        </div>
+
+        <section class="card" style="margin-top:14px">
+          <div class="card-head"><h2>账号与数据</h2><span class="badge mute" id="storageBadge">服务端私有存储</span></div>
+          <div class="account-grid">
+            <div><span class="tiny">账号编号</span><b id="accId">—</b></div>
+            <div><span class="tiny">注册时间</span><b id="accJoined">—</b></div>
+            <div><span class="tiny">数据位置</span><b>本站服务器 · 私有</b></div>
+          </div>
+
+          <div class="avatar-row" style="margin:14px 0">
+            <span class="tiny" style="display:block;margin-bottom:8px">私有头像（仅本人可见，PNG / JPEG / WebP，上传后可裁剪）</span>
+            <div style="display:flex;align-items:center;gap:14px">
+              <div class="avatar lg" id="profileAvatar" style="width:56px;height:56px;font-size:22px">学</div>
+              <div style="display:flex;flex-direction:column;gap:6px">
+                <button class="btn sm" id="avatarUpload" type="button">上传私有头像</button>
+                <button class="btn sm ghost" id="avatarReset" type="button">恢复默认</button>
+                <input type="file" id="avatarFileInput" accept="image/png,image/jpeg,image/webp" aria-label="选择私有头像图片文件" hidden>
+              </div>
+            </div>
+          </div>
+
+          <div class="avatar-row" style="margin:14px 0">
+            <span class="tiny" style="display:block;margin-bottom:8px">公开头像（用于公开资料库与讨论区；与私有头像分开，不会互相覆盖）</span>
+            <div style="display:flex;align-items:center;gap:14px">
+              <div class="avatar lg" id="publicAvatar" style="width:56px;height:56px;font-size:22px">公</div>
+              <div style="display:flex;flex-direction:column;gap:6px">
+                <button class="btn sm" id="publicAvatarUpload" type="button">上传公开头像</button>
+                <button class="btn sm ghost" id="publicAvatarReset" type="button">恢复默认</button>
+                <input type="file" id="publicAvatarFileInput" accept="image/png,image/jpeg,image/webp" aria-label="选择公开头像图片文件" hidden>
+              </div>
+            </div>
+          </div>
+
+          <div class="bind-list" id="bindList"></div>
+
+          <div class="account-actions" style="margin-top:16px">
+            <button class="btn" id="exportBtn2" type="button">导出全部数据</button>
+            <button class="btn" id="logoutBtn2" type="button">退出登录</button>
+            <button class="btn danger" id="deleteAccount" type="button">注销账号并删除数据</button>
+          </div>
+          <p class="tiny muted">注销会同时删除服务器上的任务、计时、资料文件、词汇、错题与打卡记录，且不可恢复。导出 JSON 可作为辅助备份。</p>
+        </section>
+
+        <section class="card notice-card" style="margin-top:14px">
+          <div class="card-head"><h2>合规说明</h2></div>
+          <p>本站使用原创品牌、原创角色、原创文案与系统字体，未使用任何第三方作品的角色、立绘、台词或素材；代码、图标与短句均由本项目自行编写。原创路线降低风险，但不构成「绝对不侵权」的法律保证。上线前需完成商标与域名重名检索，并保留素材台账。</p>
+          <p class="tiny" style="margin-top:8px">验证码通道按部署配置接入真实短信 / 邮件服务商；当前实例是否可用，以登录页提示为准。数据保存在本站服务器，详见 <a class="link" href="/legal/privacy">隐私政策</a>。</p>
+        </section>
+      </section>
+
+      <!-- ---------- 公开资料库 ---------- -->
+      <section class="view" data-view="publicLibrary" hidden>
+        <div class="view-head">
+          <div>
+            <h1>公开资料库</h1>
+            <p class="sub">仅登录用户可上传、搜索和下载。私有文件不会进入这里的搜索结果；展示的是上传者的公开头像。下载链接 5 分钟内有效，登录后可转发给朋友。</p>
+          </div>
+        </div>
+
+        <section class="card" style="margin-bottom:14px">
+          <div class="card-head"><h2>搜索资料</h2><span class="badge mute" id="plTotal">—</span></div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+            <label class="tiny" for="plSearch">关键词</label>
+            <input id="plSearch" type="search" maxlength="80" placeholder="标题 / 简介 / 标签">
+            <label class="tiny" for="plCategory">分类</label>
+            <select id="plCategory">
+              <option value="all">全部分类</option>
+              <option value="other">其他</option>
+              <option value="note">笔记</option>
+              <option value="template">模板</option>
+              <option value="tool">工具</option>
+            </select>
+            <button class="btn" id="plSearchBtn" type="button">搜索</button>
+          </div>
+        </section>
+
+        <section class="card" style="margin-bottom:14px">
+          <div class="card-head"><h2>上传公开资料</h2><span class="badge mute">单文件不限大小</span></div>
+          <div class="grid-2">
+            <div class="stack">
+              <label class="tiny" for="plTitle">标题</label>
+              <input id="plTitle" type="text" maxlength="120" placeholder="资料标题">
+              <label class="tiny" for="plSummary">简介</label>
+              <textarea id="plSummary" rows="3" maxlength="500" placeholder="这份资料解决什么问题"></textarea>
+            </div>
+            <div class="stack">
+              <label class="tiny" for="plTags">标签（逗号分隔）</label>
+              <input id="plTags" type="text" maxlength="200" placeholder="英语, 真题">
+              <label class="tiny" for="plSource">来源说明</label>
+              <input id="plSource" type="text" maxlength="300" placeholder="原创 / 授权来源">
+              <label class="tiny" for="plFile">选择文件</label>
+              <input id="plFile" type="file" aria-label="选择要上传的公开资料文件">
+            </div>
+          </div>
+          <button class="btn" id="plUploadBtn" type="button" style="margin-top:12px">上传</button>
+        </section>
+
+        <section class="card">
+          <div class="card-head"><h2>资料列表</h2></div>
+          <div class="pl-items" id="plItems"><p class="tiny muted">正在加载…</p></div>
+        </section>
+      </section>
+
+      <!-- ---------- 讨论区 ---------- -->
+      <section class="view" data-view="discussion" hidden>
+        <div class="view-head">
+          <div>
+            <h1>讨论区</h1>
+            <p class="sub">仅登录用户可浏览和发言。纯文本，支持换行，不渲染富文本；违规内容可举报。</p>
+          </div>
+        </div>
+
+        <section class="card" style="margin-bottom:14px">
+          <div class="card-head"><h2>发起帖子</h2></div>
+          <div class="stack">
+            <label class="tiny" for="dpTitle">标题</label>
+            <input id="dpTitle" type="text" maxlength="120" placeholder="标题至少 2 个字">
+            <label class="tiny" for="dpCategory">分类</label>
+            <select id="dpCategory"></select>
+            <label class="tiny" for="dpBody">正文</label>
+            <textarea id="dpBody" rows="4" maxlength="4000" placeholder="写下你的想法"></textarea>
+            <button class="btn" id="dpSubmit" type="button">发布</button>
+          </div>
+        </section>
+
+        <section class="card" style="margin-bottom:14px">
+          <div class="card-head"><h2>帖子列表</h2><span class="badge mute" id="discTotal">—</span></div>
+          <div class="disc-cats" id="discCats"></div>
+          <div class="disc-items" id="discItems"><p class="tiny muted">正在加载…</p></div>
+        </section>
+
+        <section class="card" id="discussionDetail" hidden>
+          <div class="card-head"><h2 id="ddTitle">帖子详情</h2></div>
+          <p class="disc-body" id="ddBody"></p>
+          <div class="disc-replies" id="ddReplies"></div>
+          <div class="stack" style="margin-top:12px">
+            <label class="tiny" for="drBody">回复</label>
+            <textarea id="drBody" rows="3" maxlength="2000" placeholder="你的回复"></textarea>
+            <button class="btn" id="drSubmit" type="button">回复</button>
+          </div>
+        </section>
+      </section>
+
+      <!-- ---------- 学习周报 ---------- -->
+      <section class="view" data-view="weekly" hidden>
+        <div class="view-head">
+          <div>
+            <h1>学习周报</h1>
+            <p class="sub">按东八区自然周汇总。每周一凌晨自动生成上一整周，也可以在这里查看历史周或手动生成。</p>
+          </div>
+        </div>
+        <section class="card" style="margin-bottom:14px">
+          <div class="card-head"><h2>选择周</h2></div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+            <label class="tiny" for="weekStart">周起始日期（周一）</label>
+            <input id="weekStart" type="date" aria-label="周起始日期">
+            <button class="btn" id="weekLoad" type="button">查看</button>
+            <button class="btn ghost" id="weekGenerate" type="button">生成 / 刷新</button>
+            <button class="btn ghost" id="weekExport" type="button">导出 JSON</button>
+          </div>
+        </section>
+        <section class="card">
+          <div class="card-head"><h2 id="weekTitle">周报</h2><span class="badge mute" id="weekRate">—</span></div>
+          <div id="weekReport"><p class="tiny muted">请选择或生成一份周报。</p></div>
+        </section>
+      </section>
+
+      <!-- ---------- 管理处理台 ---------- -->
+      <section class="view" data-view="admin" hidden>
+        <div class="view-head">
+          <div>
+            <h1>管理处理台</h1>
+            <p class="sub">只给管理员可见。处理举报、下架违规内容、禁言与撤销禁言，也可以强制注销账号、强制删除帖子或回复——后两项必须写理由，且全部进审计。资料下架后进入隔离保留期，误判可恢复上架。</p>
+            <p class="sub">强制删除帖子 / 回复是<b>逻辑删除</b>：内容从讨论区消失，普通用户看不到，但原内容、删除时间、理由与操作人仍留在数据库与审计里，供事后核查；不做物理抹除。</p>
+          </div>
+          <div class="head-actions"><button class="btn ghost" id="adminRefresh" type="button">刷新</button></div>
+        </div>
+        <p class="error" id="adminDenied" role="alert" hidden></p>
+        <section class="card" style="margin-bottom:14px">
+          <div class="card-head"><h2>举报处理</h2><span class="badge mute" id="adminReportCount">—</span></div>
+          <div id="adminReports"><p class="tiny muted">正在加载…</p></div>
+        </section>
+        <section class="card" style="margin-bottom:14px">
+          <div class="card-head"><h2>隔离保留的资料</h2><span class="badge mute" id="adminLibraryCount">—</span></div>
+          <p class="tiny muted" id="adminLibraryNote">下架不立即删文件；保留期内可以在这里恢复上架。</p>
+          <div id="adminLibrary"><p class="tiny muted">正在加载…</p></div>
+        </section>
+        <section class="card" style="margin-bottom:14px">
+          <div class="card-head"><h2>用户</h2><span class="badge mute" id="adminUserCount">—</span></div>
+          <p class="tiny muted">强制注销会删除该账号的全部数据与文件，不可恢复；管理员账号与你自己不能被强制注销。手机号与邮箱在列表里做掩码，搜索仍可用完整值。</p>
+          <div class="composer-row" style="margin:10px 0">
+            <input id="adminUserQuery" class="grow" maxlength="60" autocomplete="off"
+              placeholder="搜索用户名 / 邮箱 / 完整用户 ID" aria-label="搜索用户">
+            <button class="btn sm ghost" id="adminUserSearch" type="button">搜索</button>
+          </div>
+          <div id="adminUsers"><p class="tiny muted">正在加载…</p></div>
+        </section>
+        <section class="card">
+          <div class="card-head"><h2>禁言管理</h2><span class="badge mute" id="adminBanCount">—</span></div>
+          <div class="composer-row" style="margin-bottom:10px">
+            <label class="tiny" for="banUserId">用户 ID</label>
+            <input id="banUserId" maxlength="40" autocomplete="off" aria-label="要禁言的用户 ID">
+            <label class="tiny" for="banHours">小时</label>
+            <input id="banHours" type="number" min="1" max="720" value="24" aria-label="禁言时长（小时）">
+            <label class="tiny" for="banReason">原因</label>
+            <input id="banReason" maxlength="120" autocomplete="off" aria-label="禁言原因">
+            <button class="btn sm" id="banSubmit" type="button">禁言</button>
+          </div>
+          <div id="adminBans"><p class="tiny muted">正在加载…</p></div>
+        </section>
+      </section>
+
+    </div>
+
+    <div class="legal-foot">
+      <a href="/legal/terms">用户协议</a>
+      <a href="/legal/privacy">隐私政策</a>
+      <a class="link" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">{{ICP}}</a>
+      <span>J-Magic v1.4.2 · 学习执行系统</span>
+    </div>
+  </main>
+</div>
+
+<dialog id="appDialog" aria-labelledby="dialogTitle" aria-modal="true">
+  <div class="dialog-head">
+    <span id="dialogTitle">预览</span>
+    <button class="icon-btn" type="button" data-dialog-close aria-label="关闭">×</button>
+  </div>
+  <div class="dialog-body" id="dialogBody"></div>
+</dialog>
+
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+<script type="module" src="/js/app.js"></script>
+</body>
+</html>

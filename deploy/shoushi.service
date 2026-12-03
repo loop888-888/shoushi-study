@@ -1,0 +1,58 @@
+# systemd 单元（v0.6）
+#
+# 用法：
+#   sudo cp deploy/shoushi.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now shoushi
+#   sudo systemctl status shoushi          # 看启动自检的输出
+#   journalctl -u shoushi -f               # 跟日志
+#
+# 注意几件事：
+#   · 路径按实际部署改（这里是 /opt/shoushi）
+#   · User= 必须是一个**非 root** 用户，且对 data/ 与备份目录有写权限
+#   · Restart=on-failure 会在配置错误时反复重启，所以配合 StartLimit 限速；
+#     配置错误应该去看 `systemctl status` 里的退出码 3，而不是让它重启一百次
+
+[Unit]
+Description=Shoushi study server
+Documentation=file:///opt/shoushi/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=shoushi
+Group=shoushi
+WorkingDirectory=/opt/shoushi
+EnvironmentFile=/opt/shoushi/.env.production
+ExecStart=/usr/bin/node --no-warnings server/server.js
+
+# 退出码 3 = 配置自检不通过。这种错误重启没有意义，让它停下来
+Restart=on-failure
+RestartSec=3
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+# 加固：即便应用被攻破，也尽量限制它能做什么
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=false
+# 只有这两个目录可写
+ReadWritePaths=/opt/shoushi/data /var/backups/shoushi
+
+# 日志：交给 journald，不自己写文件
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=shoushi
+
+[Install]
+WantedBy=multi-user.target

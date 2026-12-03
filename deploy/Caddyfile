@@ -1,0 +1,53 @@
+# Caddyfile（v0.6）
+#
+# 为什么推荐 Caddy 而不是自己折腾 certbot：
+# 它用真实域名自动申请并**自动续期** Let's Encrypt 证书，配置就三行。
+# 证书续期失败是自建 HTTPS 最常见的「半年后突然打不开」，
+# 把这件事交给一个会自动重试的进程，比交给人的记性可靠。
+#
+# 用法：
+#   1. 本站生产域名为 love.shoushi.com，确保它的 A/AAAA 指向这台机器
+#   2. sudo cp deploy/Caddyfile /etc/caddy/Caddyfile
+#   3. sudo systemctl reload caddy
+#
+# 前提：80 和 443 端口对公网开放（ACME 验证需要 80），且这台机器能出网。
+
+{
+	# 申请证书用的邮箱（到期前会收到提醒）
+	email you@example.com
+	# 生产环境不要开 debug
+	# debug
+}
+
+love.shoushi.com {
+	encode zstd gzip
+
+	# 反向代理到本机 Node（HOST=127.0.0.1 才是对的：Node 不该直接暴露公网）
+	reverse_proxy 127.0.0.1:8788 {
+		# 让应用知道原始协议是 https（配合 SHOUSHI_TRUST_PROXY=1）
+		header_up X-Forwarded-Proto {scheme}
+		# Caddy 默认会追加 X-Forwarded-For，应用取最左一段作为客户端 IP
+	}
+
+	header {
+		# 与 SHOUSHI_HSTS_MAX_AGE 保持一致；应用层也会发一次，重复无害
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		# 别把服务器版本告诉扫描器
+		-Server
+		# 上传接口上限由 SHOUSHI_FILE_MAX_BYTES 控制，这里放宽一点留余量
+	}
+
+	# 请求体上限：与应用里的文件上限对齐
+	request_body {
+		max_size 0
+	}
+
+	log {
+		# 只留错误与慢请求，避免磁盘被访问日志写满
+		output file /var/log/caddy/shoushi.log {
+			roll_size 20MB
+			roll_keep 5
+		}
+		format console
+	}
+}

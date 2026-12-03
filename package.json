@@ -1,0 +1,30 @@
+{
+  "name": "shoushi-study",
+  "version": "1.4.2",
+  "private": true,
+  "description": "J-Magic · 学习执行系统 v1.4.2（改善（3）：系列名额只算未结束的、开始日期校验真实性、附件检查限定账号、上限可配，零第三方依赖）",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node --no-warnings server/server.js",
+    "dev": "node --no-warnings scripts/launch.mjs",
+    "stop": "node --no-warnings scripts/stop.mjs",
+    "test": "node --no-warnings scripts/smoke.mjs",
+    "a11y": "node --no-warnings scripts/a11y.mjs",
+    "pack": "node --no-warnings scripts/pack.mjs",
+    "invite": "node --no-warnings scripts/invite.mjs",
+    "purge": "node --no-warnings scripts/purge.mjs",
+    "docs-check": "node --no-warnings scripts/docs-check.mjs",
+    "mail:test": "node --no-warnings scripts/mail-test.mjs",
+    "mail:sink": "node --no-warnings scripts/smtp-sink.mjs",
+    "domain:check": "node --no-warnings scripts/domain-check.mjs",
+    "tls:cert": "node --no-warnings scripts/tls-cert.mjs",
+    "backup": "node --no-warnings scripts/backup.mjs",
+    "restore": "node --no-warnings scripts/restore.mjs",
+    "drill": "node --no-warnings scripts/drill.mjs",
+    "watch": "node --no-warnings scripts/watch.mjs",
+    "weekly:report": "node --no-warnings scripts/weekly-report.mjs",
+    "deploy:check": "node --no-warnings scripts/deploy-check.mjs"
+  }
+}
